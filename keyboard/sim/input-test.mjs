@@ -456,6 +456,57 @@ async function armClosingEnter() {
   return center("Enter");
 }
 await scenario(
+  "R2 as Enter with neither pad touched: hold and repeat do not dismiss; release sends Enter once",
+  async () => {
+    await armClosingEnter();
+    await padIdle("R");
+    await vgp("vgp_onbuttondown", 8);
+    await sleep(350);
+    await page.evaluate(() => {
+      (document.querySelector("[data-key]") ?? document.body).dispatchEvent(
+        new CustomEvent("vgp_onbuttondown", { bubbles: true, cancelable: true, detail: { button: 8, source: 1, is_repeat: true } }),
+      );
+    });
+    const held = { showing: await showingNow(), sent: await sentCount() };
+    await vgp("vgp_onbuttonup", 8);
+    await settle(page);
+    const closed = !(await showingNow());
+    await reopenAfterEnter();
+    return { held, closed };
+  },
+  (o, s, x) => o === "⏎" && x.held.showing && !x.held.sent && x.closed,
+);
+await scenario(
+  "R2 as Enter pressed during a closing pad click: lifting the pad does not release R2",
+  async () => {
+    const c = await armClosingEnter();
+    await padAt("L", c.x, c.y);
+    await vgp("vgp_onbuttondown", BTN.L);
+    await vgp("vgp_onbuttondown", 8);
+    await vgp("vgp_onbuttonup", BTN.L);
+    await lift("L");
+    await sleep(350);
+    const held = { showing: await showingNow(), sent: await sentCount() };
+    await vgp("vgp_onbuttonup", 8);
+    await settle(page);
+    const closed = !(await showingNow());
+    await reopenAfterEnter();
+    return { held, closed };
+  },
+  (o, s, x) => o === "⏎" && x.held.showing && !x.held.sent && x.closed,
+);
+await scenario(
+  "R2 as Enter with dismiss disabled still types on press",
+  async () => {
+    await page.evaluate(() => window.__sim.vkm.SetDismissOnEnterKey(true));
+    await vgp("vgp_onbuttondown", 8);
+    const sent = await sentCount();
+    await vgp("vgp_onbuttonup", 8);
+    return { sent, showing: await showingNow() };
+  },
+  (o, s, x) => o === "⏎" && x.sent && x.showing,
+);
+await scenario(
   "Enter by the right trigger as pad click: the thumb lifting first still waits for the trigger to come up",
   async () => {
     await page.evaluate(() => (window.__oskTrackpadFix.inputSettings = { TrackpadTypingTriggerAsClick: true }));

@@ -1,5 +1,5 @@
 (() => {
-  const VERSION = 43;
+  const VERSION = 44;
   const prior = window.__oskTrackpadFix;
   if (prior?.version === VERSION && (!prior.stopped || prior.unsupported)) return prior.status();
   window.__oskTrackpadFix?.stop?.();
@@ -2868,8 +2868,10 @@
     clearTimeout(h.timer);
     h.timer = null;
     h.down.set(button, side);
-    h.sides.add(side);
-    setPadDown(h.kb, side, true);
+    if (side) {
+      h.sides.add(side);
+      setPadDown(h.kb, side, true);
+    }
   }
 
   function closePadsTouched(h) {
@@ -2881,7 +2883,7 @@
     if (!h) return;
     const side = h.down.get(button);
     h.down.delete(button);
-    if (![...h.down.values()].includes(side)) setPadDown(h.kb, side, false);
+    if (side && ![...h.down.values()].includes(side)) setPadDown(h.kb, side, false);
     if (h.down.size) return;
     if (!closePadsTouched(h)) sendCloseHold();
     else h.timer = setTimeout(sendCloseHold, CLOSE_LIFT_MS);
@@ -2900,6 +2902,7 @@
     SW.closeHold = null;
     if (!h) return;
     clearTimeout(h.timer);
+    if (!isOpen(h.kb)) return;
     try {
       h.kb.TypeKey(h.el);
     } catch (e) {
@@ -3034,10 +3037,11 @@
     const button = e.detail?.button;
     if (TIP.el && e.type === "vgp_onbuttondown") hideTip();
     if (button !== LPAD_CLICK && button !== RPAD_CLICK && button !== TRIGGER_LEFT && button !== TRIGGER_RIGHT) return;
-    const kbAny = findKeyboard(e.currentTarget?.document ?? e.target?.ownerDocument);
-    const side = kbAny && padSideFor(kbAny, button);
+    const kb = findKeyboard(e.currentTarget?.document ?? e.target?.ownerDocument);
+    const side = kb && padSideFor(kb, button);
+    const directEnter = button === TRIGGER_RIGHT && !side;
     const down = e.type === "vgp_onbuttondown";
-    if (SW.closeHold && (down ? !!side : SW.closeHold.down.has(button))) {
+    if (SW.closeHold && (down ? side || directEnter : SW.closeHold.down.has(button))) {
       e.stopImmediatePropagation();
       e.preventDefault();
       if (e.detail?.is_repeat) return;
@@ -3045,21 +3049,30 @@
       else releaseCloseHold(button);
       return;
     }
-    if (!side) return;
+    if (!side) {
+      if (!directEnter || !down || !kb || !isOpen(kb) || !closesKeyboard(kb, "Enter") || !kb.m_keyboardDiv.contains(e.target)) return;
+      const enter = kb.m_keyboardDiv.querySelector('[data-key="Enter"]');
+      if (!enter) return;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+      if (!e.detail?.is_repeat) {
+        flushSession(kb);
+        holdClose(kb, null, button, enter);
+      }
+      return;
+    }
     const isTrigger = button === TRIGGER_LEFT || button === TRIGGER_RIGHT;
     if (SW.held[side] && !!SW.held[side].trigger !== isTrigger) {
       e.stopImmediatePropagation();
       if (!down && isTrigger) {
         try {
-          kbAny.setState((st) => ({ ...st, toggleStates: { ...st.toggleStates, Shift: st.toggleStates.Shift & ~3 } }));
+          kb.setState((st) => ({ ...st, toggleStates: { ...st.toggleStates, Shift: st.toggleStates.Shift & ~3 } }));
         } catch (err) {
           note(err);
         }
       }
       return;
     }
-    const kb = findKeyboard(e.currentTarget?.document ?? e.target?.ownerDocument);
-    if (!kb) return;
     if (SL.s?.side === side && (!down || !e.detail?.is_repeat)) {
       e.stopImmediatePropagation();
       e.preventDefault();

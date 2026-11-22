@@ -117,7 +117,9 @@ and changes Steam's own keyboard (the gamepad UI module with `TypeKeyInternal`, 
   key that will close the keyboard (such an Enter, Close, Done) pressed with a pad or a trigger acting as one is held
   until every pad or trigger click pressed meanwhile comes up and its pad is untouched, or 250 ms after the click
   comes up while the thumb stays (`closesKeyboard`, `releaseCloseHold`). Steam hands the pads back to the game as the
-  keyboard hides, and a click still held would reach the game (a mouse click on a pad set to mouse).
+  keyboard hides, and a click still held would reach the game (a mouse click on a pad set to mouse). The R2 shortcut
+  for Enter also waits for R2 to come up if Enter will close the keyboard. It needs no pad touch; when Enter does
+  not dismiss, it still types on press.
 - **Taps vs swipes.** A press on a letter is a tap, typed on release in press order (rolled two-thumb typing stays
   in order), until the stroke is a deliberate drag. Released taps go out as soon as every earlier press is released.
   Taps followed within 220 ms by a swipe are folded into that word ("r" tapped, "ight" swiped = "right"). Presses on
