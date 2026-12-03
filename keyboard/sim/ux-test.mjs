@@ -385,6 +385,7 @@ check(ratio(rgb(shift[0]), rgb(shift[1])) >= 4.5, "locked Shift: white on blue â
 const sp = await center(" ");
 await padAt("L", sp.x + 60, sp.y);
 await vgp("vgp_onbuttondown", BTN.L);
+await sleep(220);
 for (let i = 1; i <= 6; i++) {
   await padAt("L", sp.x + 60 - i * 15, sp.y);
   await sleep(20);

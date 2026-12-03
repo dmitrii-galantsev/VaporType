@@ -96,8 +96,11 @@ and changes Steam's own keyboard (the gamepad UI module with `TypeKeyInternal`, 
   click or touch) and slide sideways; each 0.5 key width sends one ArrowLeft/ArrowRight (0.25 when moving faster than
   1.5 key widths per 100 ms; on a pad covering more than its half the distances are in pad millimetres). The space bar
   reads "◂  cursor" or "cursor  ▸" while sliding. Released without sliding past 0.55 key widths it is a normal space,
-  typed on release (a press on another key while it is held types the space first). Arrows go out through the output
-  queue 45 ms apart, and at most 3 wait, so the cursor trails the thumb by at most about 135 ms: further steps are
+  typed on release (a press on another key while it is held types the space first). A pad slide also has to be held
+  200 ms or travel 3 key widths before its first arrow (`SLIDE_HOLD_MS`, `SLIDE_SURE_KEYS`): a thumb that drifts while
+  it clicks space and lets go used to send one arrow instead of the space, so the next word went in before the last
+  letter ("hello @guy" came out "hell@guy o"). Once a slide starts, the arrows for the distance already covered go out
+  at once. Arrows go out through the output queue 45 ms apart, and at most 3 wait, so the cursor trails the thumb by at most about 135 ms: further steps are
   dropped and a step back cancels a waiting one. The slide finishes the current word, resets the word tracker and
   marks the typed-text field unknown. Off while Ctrl/Win/Alt/AltGr is active. The right pad cannot slide left of its
   own edge, so press farther right or use the left pad.

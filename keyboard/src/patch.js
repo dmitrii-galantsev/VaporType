@@ -1,5 +1,5 @@
 (() => {
-  const VERSION = 44;
+  const VERSION = 45;
   const prior = window.__oskTrackpadFix;
   if (prior?.version === VERSION && (!prior.stopped || prior.unsupported)) return prior.status();
   window.__oskTrackpadFix?.stop?.();
@@ -42,6 +42,8 @@
   const SLIDE_FAST_STEP = 0.25;
   const SLIDE_FAST = 1.5;
   const SLIDE_LAG_MS = 150;
+  const SLIDE_HOLD_MS = 200;
+  const SLIDE_SURE_KEYS = 3;
   const SUG = "OSKSug_";
   const ECHO_KEY = "OSKEcho";
   const LS_KEY = "oskSwipeUserWords";
@@ -2937,7 +2939,8 @@
   }
 
   function startSlide(kb, side, el, x, extra = {}) {
-    SL.s = { kb, side, el, x0: x, last: x, t: performance.now(), acc: 0, speed: 0, active: false, done: false, ...extra };
+    const t = performance.now();
+    SL.s = { kb, side, el, x0: x, last: x, t, t0: t, acc: 0, speed: 0, active: false, done: false, ...extra };
   }
 
   function slideBegin(s) {
@@ -2966,11 +2969,20 @@
     const now = performance.now();
     const kw = keyWidth(s.kb) * slideScale(s);
     if (!s.active) {
-      if (Math.abs(x - s.x0) <= kw * MOVE_KEYS) return;
+      const dist = Math.abs(x - s.x0);
+      if (dist <= kw * MOVE_KEYS) return;
+      if (s.side !== "T" && now - s.t0 < SLIDE_HOLD_MS && dist < kw * SLIDE_SURE_KEYS) return;
       slideBegin(s);
-      arrow(s.kb, x < s.x0 ? "ArrowLeft" : "ArrowRight");
+      const d = x < s.x0 ? -1 : 1;
+      arrow(s.kb, d < 0 ? "ArrowLeft" : "ArrowRight");
+      s.acc = x - (s.x0 + d * kw * MOVE_KEYS);
       s.last = x;
       s.t = now;
+      const step = kw * SLIDE_STEP;
+      while (Math.abs(s.acc) >= step) {
+        s.acc -= d * step;
+        arrow(s.kb, d < 0 ? "ArrowLeft" : "ArrowRight");
+      }
       return;
     }
     const dx = x - s.last;

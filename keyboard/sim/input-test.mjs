@@ -608,6 +608,16 @@ await scenario(
   (o, s, x) => /^he←{3,8}$/.test(o) && x.buf === "",
 );
 await scenario(
+  "pad: space pressed with a one-key drift and released quickly = a space, no arrow",
+  async () => {
+    await padTap("L", "h");
+    await padTap("R", "o");
+    await padSlide("L", " ", -1, { steps: 4, ms: 20, from: 1 });
+    await padSlide("R", " ", 1, { steps: 4, ms: 20 });
+  },
+  (o) => o === "ho  ",
+);
+await scenario(
   "pad: hold space and slide 2 keys right = arrows right",
   async () => {
     await padSlide("R", " ", 2, { from: 1 });
