@@ -29,6 +29,15 @@ and changes Steam's own keyboard (the gamepad UI module with `TypeKeyInternal`, 
   source's handles and turns its `OnAnalogPad`, `OnButtonDown`, `OnButtonUp` and `OnSystemButtonPress` into no-ops
   (a keyboard mounted again gets them back). Handlers registered before the patch loaded stay until Steam restarts.
   The controller-list notifications are left alone; they run only when a controller connects or disconnects.
+  Steam's December 2026 client no longer leaks the analog registration; the wrapper stays for older clients.
+- **Pad samples a frame late.** Since Steam's December 2026 client the pad pointer keeps only the newest analog
+  sample and hands it to the keyboard on the next animation frame, while pad clicks arrive at once. A click that
+  comes within a frame of the thumb's last move would read the old position: a quick tap pressed the key the thumb
+  had just left, and a swipe released as it reached its last letter lost that letter ("great" decoded as "gear").
+  The patch keeps the newest raw sample per pad (`trackRaw`, wrapping the input's `m_AnalogCallbacks.Dispatch`)
+  and, on every pad or trigger click down or up, delivers a sample Steam has not handled yet through
+  `OnLeftTrackpadAnalog` / `OnRightTrackpadAnalog` first (`flushPad`), placed the way the pointer places it: inside
+  its `TouchpadPointerContainer`, scaled by `TrackPadTypingInputScale`.
 - **Zoomed windows.** Desktop Mode zooms the keyboard window's root 1.5x; `zoomOf()` measures whether rects
   include that zoom, so touches, the trail, the mode overlay, the tip and the panel line up with the screen.
 - **Pad reach** (Input tab: Own half 55, the default; Past middle 75; Whole 100; Right only). `padSpan(side)` is the
@@ -484,8 +493,10 @@ screenshots.
   scheduled has fired. `twopad-bench.mjs` prints the table in [BAKEOFFS.md](BAKEOFFS.md#two-pads-at-once).
 - `node keyboard/sim/leak-test.mjs` (`OPENS`, `SAMPLES`, `CPU`): opens and closes the keyboard 40 times with stock
   Steam and with the patch and counts the handlers registered with `RegisterForControllerAnalogInputMessages`: stock
-  leaks one per open of each kind, patched stays at two, still drives both pads and restores everything on `stop()`.
-  `mock.js` keeps the callbacks in `window.__steamRegs`.
+  leaked one per open of each kind before Steam's December 2026 client (the count is reported), patched stays at two, still drives both pads and restores everything on `stop()`.
+  `mock.js` keeps the callbacks in `window.__steamRegs`. Suites that send raw samples through
+  `m_AnalogCallbacks.Dispatch` wait `window.__simFrame()` before reading the pad, since Steam handles them on the next
+  animation frame; `window.__simFastFrames = true` runs those frames as microtasks for long scans.
 - `node keyboard/sim/deadzone-test.mjs`: the swipe gate on timed pad samples: resting-thumb walks and rolls stay taps,
   seven accidental swipes logged on a Deck stay taps, fast short words still decode. `DEADZONE_BENCH=1` prints the
   bench in [BAKEOFFS.md](BAKEOFFS.md#swipe-deadzone) (`STOCK=1`, `DEADZONE=80|100|130`).

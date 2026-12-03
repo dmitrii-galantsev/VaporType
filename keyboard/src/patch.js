@@ -44,6 +44,7 @@
   const SLIDE_LAG_MS = 150;
   const SLIDE_HOLD_MS = 200;
   const SLIDE_SURE_KEYS = 3;
+  const RAW_FRESH_MS = 100;
   const SUG = "OSKSug_";
   const ECHO_KEY = "OSKEcho";
   const LS_KEY = "oskSwipeUserWords";
@@ -332,6 +333,8 @@
     current: -1,
   };
   const SL = { s: null, dropped: 0 };
+  const RAW = { L: null, R: null };
+  const PAD_TOUCH = { 19: "L", 21: "R" };
   const SW = {
     kb: null,
     strokes: [],
@@ -3073,6 +3076,7 @@
       }
       return;
     }
+    if (!e.detail?.is_repeat) flushPad(kb, side);
     const isTrigger = button === TRIGGER_LEFT || button === TRIGGER_RIGHT;
     if (SW.held[side] && !!SW.held[side].trigger !== isTrigger) {
       e.stopImmediatePropagation();
@@ -5048,6 +5052,7 @@ ${K} [data-key=" "]:has(> .osk-echo.space:not([hidden])) > .${C.KeyboardKey}{bac
           function (pad, which, on, x, y, ...rest) {
             const mode = !layoutSupported() ? null : (activeMode() ?? (fullPad() ? (window.__oskModes?.modes?.standard ?? null) : null));
             const side = pad === this.m_rightTrackpad ? "R" : "L";
+            if (RAW[side]?.kb === this) RAW[side].done = true;
             let mapped = false;
             if (on && mode?.mapPad && !P.open) {
               try {
@@ -5498,6 +5503,46 @@ ${K} [data-key=" "]:has(> .osk-echo.space:not([hidden])) > .${C.KeyboardKey}{bac
     return [Math.min(Math.max(x, best.l + i), best.r - i), Math.min(Math.max(y, best.t + i), best.b - i)];
   }
 
+  function trackRaw(kb) {
+    const cbs = kb.m_trackpadInput?.m_AnalogCallbacks;
+    if (!cbs || typeof cbs.Dispatch !== "function" || cbs.__oskRaw === state) return;
+    const own = Object.getOwnPropertyDescriptor(cbs, "Dispatch");
+    const orig = cbs.Dispatch;
+    cbs.Dispatch = function (id, ctrl, x, y, ...rest) {
+      const side = PAD_TOUCH[id];
+      if (side)
+        RAW[side] = { kb, ctrl, x, y, t: performance.now(), done: !(side === "L" ? kb.m_leftTrackpad : kb.m_rightTrackpad)?.active };
+      return orig.call(this, id, ctrl, x, y, ...rest);
+    };
+    cbs.__oskRaw = state;
+    state.props.push(() => {
+      if (own) Object.defineProperty(cbs, "Dispatch", own);
+      else delete cbs.Dispatch;
+      delete cbs.__oskRaw;
+      RAW.L = RAW.R = null;
+    });
+  }
+
+  function flushPad(kb, side) {
+    const r = RAW[side];
+    if (!r || r.done || r.kb !== kb) return;
+    r.done = true;
+    if (performance.now() - r.t > RAW_FRESH_MS) return;
+    const pad = side === "L" ? kb.m_leftTrackpad : kb.m_rightTrackpad;
+    const C = steamClasses();
+    if (!pad?.active || !C?.TouchpadPointerContainer) return;
+    const el = kb.m_keyboardDiv?.ownerDocument?.querySelector(
+      `.${C.TouchpadPointerContainer}.${side === "L" ? C.LeftTrackpad : C.RightTrackpad}`,
+    );
+    const rc = el?.getBoundingClientRect();
+    if (!rc?.width || !rc.height) return;
+    const k = Number(inputSettings()?.TrackPadTypingInputScale) || 1;
+    const cl = (v) => Math.min(Math.max(v * k, -1), 1);
+    const fn = side === "L" ? kb.OnLeftTrackpadAnalog : kb.OnRightTrackpadAnalog;
+    if (typeof fn === "function")
+      fn.call(kb, true, rc.left + rc.width * 0.5 * (1 + cl(r.x)), rc.top + rc.height * 0.5 * (1 - cl(r.y)), r.ctrl);
+  }
+
   function clampPad(kb, pad, side) {
     if (!pad || pad.__oskClamp === state) return;
     let x = pad.x,
@@ -5682,6 +5727,7 @@ ${K} [data-key=" "]:has(> .osk-echo.space:not([hidden])) > .${C.KeyboardKey}{bac
       }
       clampPad(kb, kb.m_leftTrackpad, "L");
       clampPad(kb, kb.m_rightTrackpad, "R");
+      trackRaw(kb);
       injectStyle(doc);
       applyLook(doc);
       setFocusRow(kb);
