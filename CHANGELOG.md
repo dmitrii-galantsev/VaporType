@@ -4,6 +4,13 @@ Every release since 0.2.7. Versions 0.2.9 and 0.2.10 were never published on the
 To update, install the same URL again (README, Install). Learned words and settings are kept. From 0.3.1 on, VaporType
 updates itself.
 
+## 0.3.4 — 2026-12-03
+
+Keyboard v46, engine v12. Installs on its own once the keyboard is closed.
+
+- Fixes trackpad pointers jumping sideways on every click in 0.3.3 when Steam's trackpad typing input scale is not
+  1x (Settings → Keyboard). The click used the wrong scale, so it could press a key next to the one under the thumb.
+
 ## 0.3.3 — 2026-12-02
 
 Keyboard v45, engine v12. Installs on its own once the keyboard is closed; learned words and settings are kept.
