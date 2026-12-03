@@ -162,21 +162,22 @@ async function gains(label) {
   await settle(page);
   await kbEval((kb) => kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(21, 0, 0, 0));
   await sleep(40);
-  const g = await kbEval((kb) => {
-    const at = (ux, uy) => {
+  const g = await kbEval(async (kb) => {
+    const at = async (ux, uy) => {
       kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(21, 0, ux, uy);
+      await window.__simFrame();
       const p = kb.m_rightTrackpad;
       return { x: p.x, y: p.y, key: p.lastElement?.getAttribute("data-key") ?? null };
     };
-    at(0, 0);
+    await at(0, 0);
     const r = kb.m_keyboardDiv.getBoundingClientRect();
-    const c = at(0, 0),
-      dx = at(0.2, 0),
-      up = at(0, 0.2),
-      top = at(0, 0.98),
-      bottom = at(0, -0.98),
-      left = at(-0.9, 0.05),
-      right = at(0.5, 0.05);
+    const c = await at(0, 0),
+      dx = await at(0.2, 0),
+      up = await at(0, 0.2),
+      top = await at(0, 0.98),
+      bottom = await at(0, -0.98),
+      left = await at(-0.9, 0.05),
+      right = await at(0.5, 0.05);
     return {
       dx: +(dx.x - c.x).toFixed(1),
       dy: +(c.y - up.y).toFixed(1),
@@ -230,7 +231,8 @@ async function rawHover(side, ux, uy) {
   await dispatch();
   await sleep(30);
   await dispatch();
-  return kbEval((kb, side) => {
+  return kbEval(async (kb, side) => {
+    await window.__simFrame();
     const p = side === "L" ? kb.m_leftTrackpad : kb.m_rightTrackpad;
     const r = kb.m_keyboardDiv.getBoundingClientRect();
     return { key: p.lastElement?.getAttribute("data-key") ?? null, fx: +((p.x - r.left) / r.width).toFixed(3) };

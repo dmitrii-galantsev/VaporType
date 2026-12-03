@@ -777,26 +777,27 @@ await scenario("Swipe threshold chooser: Normal by default, Large and Small appl
 
 const ANALOG = { L: 19, R: 21 };
 async function padWake() {
-  await kbEval((kb) => {
+  await kbEval(async (kb) => {
     for (const id of [19, 21]) kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(id, 0, 0.1, 0.1);
+    await window.__simFrame();
   });
   await sleep(80);
 }
-// Raw pad samples through Steam's analog callback (so the panel's wrapper and hit test run), aimed at a screen point by
-// inverting the pad's linear mapping from two corner samples.
 const padTo = (side, x, y) =>
   kbEval(
-    (kb, id, side, x, y) => {
+    async (kb, id, side, x, y) => {
       const D = kb.m_trackpadInput.m_AnalogCallbacks;
       const pad = side === "L" ? kb.m_leftTrackpad : kb.m_rightTrackpad;
-      const at = (u, v) => {
+      const at = async (u, v) => {
         D.Dispatch(id, 0, u, v);
+        await window.__simFrame();
         D.Dispatch(id, 0, u, v);
+        await window.__simFrame();
         return [pad.x, pad.y];
       };
-      const [x0, y0] = at(-1, -1);
-      const [x1, y1] = at(1, 1);
-      at(-1 + (2 * (x - x0)) / (x1 - x0), -1 + (2 * (y - y0)) / (y1 - y0));
+      const [x0, y0] = await at(-1, -1);
+      const [x1, y1] = await at(1, 1);
+      await at(-1 + (2 * (x - x0)) / (x1 - x0), -1 + (2 * (y - y0)) / (y1 - y0));
       return pad.lastElement?.getAttribute("data-key") ?? null;
     },
     ANALOG[side],
@@ -809,8 +810,9 @@ const padOn = async (side, key, fx = 0.5, fy = 0.5) => {
   return padTo(side, r.left + r.width * fx, r.top + r.height * fy);
 };
 const padOff = () =>
-  kbEval((kb) => {
+  kbEval(async (kb) => {
     for (const id of [19, 21]) kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(id, 0, 0, 0);
+    await window.__simFrame();
   });
 
 await scenario("pads reach every control on every tab, with the keyboard full and short, and nothing outside the panel", async () => {
@@ -823,8 +825,9 @@ await scenario("pads reach every control on every tab, with the keyboard full an
       await page.evaluate((t) => document.querySelector(`[data-key="OSKSet_tab_${t}"]`).click(), t);
       await sleep(60);
       await padWake();
-      const r = await kbEval((kb) => {
+      const r = await kbEval(async (kb) => {
         const seen = new Set();
+        window.__simFastFrames = true;
         for (const [side, id] of [
           ["L", 19],
           ["R", 21],
@@ -832,10 +835,13 @@ await scenario("pads reach every control on every tab, with the keyboard full an
           for (let ux = -1; ux <= 1.001; ux += 0.02)
             for (let uy = -1; uy <= 1.001; uy += 0.02) {
               kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(id, 0, ux, uy);
+              await window.__simFrame();
               kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(id, 0, ux, uy);
+              await window.__simFrame();
               const k = (side === "L" ? kb.m_leftTrackpad : kb.m_rightTrackpad).lastElement?.getAttribute("data-key");
               if (k) seen.add(k);
             }
+        window.__simFastFrames = false;
         const want = [...document.querySelectorAll(".osk-set-page.on [data-key], .osk-set-tabs [data-key]")]
           .filter((e) => e.getClientRects().length)
           .map((e) => e.getAttribute("data-key"));

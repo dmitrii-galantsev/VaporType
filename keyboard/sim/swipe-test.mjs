@@ -64,7 +64,15 @@ async function padTap(side, key) {
 }
 
 async function rawPad(side, ux, uy) {
-  await kbEval((kb, side, ux, uy) => kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(side === "L" ? 19 : 21, 0, ux, uy), side, ux, uy);
+  await kbEval(
+    async (kb, side, ux, uy) => {
+      kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(side === "L" ? 19 : 21, 0, ux, uy);
+      await window.__simFrame();
+    },
+    side,
+    ux,
+    uy,
+  );
 }
 
 async function rawOf(key, side = "R") {

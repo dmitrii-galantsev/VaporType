@@ -33,9 +33,10 @@ await page.evaluate(() => {
     dispatch: (side, ux, uy) => pe.kb().m_trackpadInput.m_AnalogCallbacks.Dispatch(side === "L" ? 19 : 21, 0, ux, uy),
     async move(side, ux, uy) {
       pe.dispatch(side, ux, uy);
+      await frame();
       if (!pe.pad(side).active) {
-        await frame();
         pe.dispatch(side, ux, uy);
+        await frame();
       }
     },
     async lift(side) {
@@ -108,6 +109,7 @@ await page.evaluate(() => {
         await wait(8);
         pe.dispatch(side, ...p);
       }
+      await frame();
       pe.btn(side, "vgp_onbuttonup");
       await pe.lift(side);
     },

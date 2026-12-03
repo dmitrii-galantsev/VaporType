@@ -117,6 +117,7 @@ async function stroke(side, startKey, samples, { rest = 30 } = {}) {
       move(cx, cy);
       await wait(rest);
       move(cx, cy);
+      if (F) await window.__simFrame();
       btn("vgp_onbuttondown");
       const t0 = performance.now();
       for (const [t, dx, dy] of samples) {
@@ -124,6 +125,7 @@ async function stroke(side, startKey, samples, { rest = 30 } = {}) {
         if (d > 0) await wait(d);
         move(cx + dx * kw, cy + dy * kw);
       }
+      if (F) await window.__simFrame();
       btn("vgp_onbuttonup");
       kb[side === "L" ? "m_leftTrackpad" : "m_rightTrackpad"].active = false;
     },

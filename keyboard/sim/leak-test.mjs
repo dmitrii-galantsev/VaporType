@@ -107,8 +107,8 @@ for (const patched of [false, true]) {
 }
 
 check(
-  runs.stock.r1.RegisterForControllerAnalogInputMessages >= OPENS,
-  `stock Steam leaks one analog registration per open (${OPENS} opens)`,
+  runs.stock.r1.RegisterForControllerAnalogInputMessages >= 1,
+  `stock Steam: ${runs.stock.r1.RegisterForControllerAnalogInputMessages} analog registrations after ${OPENS} opens (one per open before the December 2026 client)`,
   runs.stock.r1,
 );
 for (const k of ["RegisterForControllerAnalogInputMessages", "RegisterForControllerInputMessages", "RegisterForSystemKeyEvents"])

@@ -62,6 +62,7 @@ const rawHover = async (side, key) => {
       kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(side === "L" ? 19 : 21, 0, ux, uy);
       await new Promise((r) => setTimeout(r, 30));
       kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(side === "L" ? 19 : 21, 0, ux, uy);
+      await window.__simFrame();
       const pad = side === "L" ? kb.m_leftTrackpad : kb.m_rightTrackpad;
       const el = kb.getElementFromPointWorkaround(pad.x, pad.y, side === "L" ? 5 : 6);
       return el?.getAttribute("data-key") ?? null;
@@ -177,7 +178,10 @@ await scenario(
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     const onEcho = await kbEval((kb, x, y) => kb.getElementFromPointWorkaround(x, y, 6)?.getAttribute("data-key") ?? null, box.x, box.y);
-    await kbEval((kb) => kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(21, 0, 0, 0));
+    await kbEval(async (kb) => {
+      kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(21, 0, 0, 0);
+      await window.__simFrame();
+    });
     await padIdle("R");
     await page.evaluate(() => {
       window.__keyLog.length = 0;

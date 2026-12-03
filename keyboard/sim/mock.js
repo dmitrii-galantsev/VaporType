@@ -58,4 +58,19 @@
   window.SteamUIStore = { ActiveWindowInstance: { BrowserWindow: window }, WindowStore: { SteamUIWindows: [] } };
   window.IBus = { ModifierType: { SHIFT_MASK: 1 } };
   window.Config = { IN_STEAMUI: true, LANGUAGE: "english" };
+  const raf = window.requestAnimationFrame.bind(window);
+  const caf = window.cancelAnimationFrame.bind(window);
+  const fastCancelled = new Set();
+  let fastId = 0;
+  window.__simFastFrames = false;
+  window.requestAnimationFrame = (cb) => {
+    if (!window.__simFastFrames) return raf(cb);
+    const id = --fastId;
+    queueMicrotask(() => {
+      if (!fastCancelled.delete(id)) cb(performance.now());
+    });
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => (id < 0 ? fastCancelled.add(id) : caf(id));
+  window.__simFrame = () => (window.__simFastFrames ? Promise.resolve() : new Promise((r) => raf(() => r())));
 })();
