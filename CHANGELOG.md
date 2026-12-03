@@ -4,6 +4,18 @@ Every release since 0.2.7. Versions 0.2.9 and 0.2.10 were never published on the
 To update, install the same URL again (README, Install). Learned words and settings are kept. From 0.3.1 on, VaporType
 updates itself.
 
+## 0.3.3 — 2026-12-02
+
+Keyboard v45, engine v12. Installs on its own once the keyboard is closed; learned words and settings are kept.
+
+- Clicking space with a trackpad no longer moves the cursor when the thumb drifts a little before letting go. A
+  click that slid about half a key sent one arrow instead of the space, so the next word went in before the
+  last letter: "hello @guy" came out "hell@guy o". Moving the cursor now needs the click held for 200 ms or a slide of
+  three keys.
+- Works with Steam's December client, which passes trackpad movement to the keyboard one frame late. A quick tap no
+  longer presses the key the thumb just left, and a swipe released as it reaches its last letter keeps that letter.
+- Enter on R2 waits for R2 to come up when Enter closes the keyboard, so the press no longer reaches the game.
+
 ## 0.3.2 — 2026-11-18
 
 Keyboard v43, engine v12. To upgrade from 0.3.1, choose **Update with Decky…** in Quick Access → VaporType → Updates.
