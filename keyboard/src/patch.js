@@ -1,5 +1,5 @@
 (() => {
-  const VERSION = 45;
+  const VERSION = 46;
   const prior = window.__oskTrackpadFix;
   if (prior?.version === VERSION && (!prior.stopped || prior.unsupported)) return prior.status();
   window.__oskTrackpadFix?.stop?.();
@@ -2742,9 +2742,9 @@
     if (state.inputSettings) return state.inputSettings;
     if (!scanDue("input")) return null;
     const req = webpackRequire();
-    for (const m of Object.values(req?.c ?? {})) {
-      const ex = m?.exports;
-      if (!ex || typeof ex !== "object") continue;
+    if (!req) return null;
+    const pick = (ex) => {
+      if (!ex || typeof ex !== "object") return null;
       for (const k of Object.keys(ex)) {
         let v;
         try {
@@ -2752,8 +2752,24 @@
         } catch (e) {
           continue;
         }
-        if (v && typeof v === "object" && "TrackpadTypingTriggerAsClick" in v) return (state.inputSettings = v);
+        if (v && typeof v === "object" && "TrackpadTypingTriggerAsClick" in v) return v;
       }
+      return null;
+    };
+    for (const m of Object.values(req.c ?? {})) {
+      const v = pick(m?.exports);
+      if (v) return (state.inputSettings = v);
+    }
+    for (const id of Object.keys(req.m ?? {})) {
+      if (!Function.prototype.toString.call(req.m[id]).includes("get TrackpadTypingTriggerAsClick(")) continue;
+      let ex;
+      try {
+        ex = req(id);
+      } catch (e) {
+        continue;
+      }
+      const v = pick(ex);
+      if (v) return (state.inputSettings = v);
     }
     return null;
   }
@@ -5536,7 +5552,8 @@ ${K} [data-key=" "]:has(> .osk-echo.space:not([hidden])) > .${C.KeyboardKey}{bac
     );
     const rc = el?.getBoundingClientRect();
     if (!rc?.width || !rc.height) return;
-    const k = Number(inputSettings()?.TrackPadTypingInputScale) || 1;
+    const k = Number(inputSettings()?.TrackPadTypingInputScale);
+    if (!(k > 0)) return;
     const cl = (v) => Math.min(Math.max(v * k, -1), 1);
     const fn = side === "L" ? kb.OnLeftTrackpadAnalog : kb.OnRightTrackpadAnalog;
     if (typeof fn === "function")

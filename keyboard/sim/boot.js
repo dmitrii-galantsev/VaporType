@@ -18,6 +18,7 @@
   const { ER: WindowInstanceProvider } = req(29827);
   const { Y: VirtualKeyboardContainer } = req(5774);
   req(45645).iG.GetKeyboardSkinTheme = () => "DefaultTheme";
+  req(71921).O.TrackpadTypingTriggerAsClick = false;
   const base = {
     BrowserWindow: window,
     BUseVRKeyboard: () => false,

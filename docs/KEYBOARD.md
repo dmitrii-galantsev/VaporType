@@ -37,7 +37,10 @@ and changes Steam's own keyboard (the gamepad UI module with `TypeKeyInternal`, 
   The patch keeps the newest raw sample per pad (`trackRaw`, wrapping the input's `m_AnalogCallbacks.Dispatch`)
   and, on every pad or trigger click down or up, delivers a sample Steam has not handled yet through
   `OnLeftTrackpadAnalog` / `OnRightTrackpadAnalog` first (`flushPad`), placed the way the pointer places it: inside
-  its `TouchpadPointerContainer`, scaled by `TrackPadTypingInputScale`.
+  its `TouchpadPointerContainer`, scaled by `TrackPadTypingInputScale`. That setting comes from Steam's settings
+  object (`inputSettings`), found by its `get TrackpadTypingTriggerAsClick(` source because this client's webpack
+  runtime has no module cache (`req.c`); without it no sample is delivered. 0.3.3 fell back to a scale of 1, so on a
+  Deck set to 1.25 every click moved the pad up to 70 px toward the middle for a frame.
 - **Zoomed windows.** Desktop Mode zooms the keyboard window's root 1.5x; `zoomOf()` measures whether rects
   include that zoom, so touches, the trail, the mode overlay, the tip and the panel line up with the screen.
 - **Pad reach** (Input tab: Own half 55, the default; Past middle 75; Whole 100; Right only). `padSpan(side)` is the

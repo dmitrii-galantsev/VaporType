@@ -273,6 +273,49 @@ async function rowsAt(ux, side) {
   return out;
 }
 
+await scenario(
+  "trackpad input scale 1.25: a click delivers the sample Steam has not handled yet where Steam's pointer puts it",
+  async () => {
+    const res = await kbEval(async (kb) => {
+      const S = window.__oskReq(71921).O;
+      const old = S.TrackPadTypingInputScale;
+      S.TrackPadTypingInputScale = 1.25;
+      const D = (u, v) => kb.m_trackpadInput.m_AnalogCallbacks.Dispatch(21, 0, u, v);
+      const btn = (type) =>
+        document
+          .querySelector("[data-key]")
+          .dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable: true, detail: { button: 22, source: 1, is_repeat: false } }));
+      const out = [];
+      for (let i = 0; i < 3; i++) {
+        D(0, 0);
+        await window.__simFrame();
+      }
+      for (const [u, v] of [
+        [0.5, 0.3],
+        [0.7, -0.2],
+        [-0.4, 0.1],
+      ]) {
+        D(u * 0.9, v * 0.9);
+        await window.__simFrame();
+        await window.__simFrame();
+        D(u, v);
+        btn("vgp_onbuttondown");
+        const atClick = [kb.m_rightTrackpad.x, kb.m_rightTrackpad.y];
+        await window.__simFrame();
+        const steam = [kb.m_rightTrackpad.x, kb.m_rightTrackpad.y];
+        btn("vgp_onbuttonup");
+        await window.__simFrame();
+        out.push({ atClick, steam, dx: Math.abs(atClick[0] - steam[0]), dy: Math.abs(atClick[1] - steam[1]) });
+      }
+      S.TrackPadTypingInputScale = old;
+      return out;
+    });
+    await padIdle("R");
+    await settle(page);
+    return res;
+  },
+  (o, s, x) => x.every((p) => p.dx <= 1 && p.dy <= 1),
+);
 for (const mode of ["bigkeys", "standard"]) {
   await scenario(
     `pad reach 55 (default), ${mode}: left pad at its far right stays left of the middle, right pad at its far left stays right of it`,
