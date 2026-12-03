@@ -57,4 +57,5 @@
   );
   window.SteamUIStore = { ActiveWindowInstance: { BrowserWindow: window }, WindowStore: { SteamUIWindows: [] } };
   window.IBus = { ModifierType: { SHIFT_MASK: 1 } };
+  window.Config = { IN_STEAMUI: true, LANGUAGE: "english" };
 })();

@@ -16,7 +16,8 @@
   const jsx = req(62540);
   const ReactDOM = req(7470);
   const { ER: WindowInstanceProvider } = req(29827);
-  const { Y: VirtualKeyboardContainer } = req(52077);
+  const { Y: VirtualKeyboardContainer } = req(5774);
+  req(45645).iG.GetKeyboardSkinTheme = () => "DefaultTheme";
   const base = {
     BrowserWindow: window,
     BUseVRKeyboard: () => false,
