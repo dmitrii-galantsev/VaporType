@@ -1,5 +1,5 @@
 {
-  "tested": "2026-12-17T04:19:40.214Z",
+  "tested": "2026-12-17T05:13:44.032Z",
   "keyboard": 47,
   "tests": [
     "pnpm run test (build, notices, backend-test, engine gates, package-test, check-private)",
@@ -12,7 +12,7 @@
     "main.py": "bd0f7f3fe1fb59ff3493526ec44a5dd72dcf109cd43db08f3b68d0bd1c3805bf",
     "LICENSE": "5a7445d47bb56558a68eeaa97951332d4e0a0af39b9242ef92d77f7be1835718",
     "README.md": "532379ef0698c45c8ae3db25075dd370d157decf9777d7903414c4f449e01d31",
-    "CHANGELOG.md": "d6cfb81aebd1cd314e8aeb074208435ae9e2728e105609558aef48f46cb5444a",
+    "CHANGELOG.md": "2d1ee30b1616aff70aec2381b4030f65309484908ec26bd1ce69a3c3e325b790",
     "dist/index.js": "cd7b418416fd46a6d925bcfba4bf32c0af66c095b3de23c685fd9259abe6d725",
     "dist/index.js.map": "e5b5934b0cc8efabc4006bd3cc854dda3581e79c3e610c6648a72807dbdca3e0",
     "dist/keyboard/manifest.json": "7229de6f2cda87f628f5dacd6e24a7fba0652bcecb68f5085f9a7a6b2e38aba2",
