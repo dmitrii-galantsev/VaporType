@@ -11,6 +11,12 @@ Keyboard v46, engine v12. Installs on its own once the keyboard is closed.
 - Fixes trackpad pointers jumping sideways on every click in 0.3.3 when Steam's trackpad typing input scale is not
   1x (Settings → Keyboard). The click used the wrong scale, so it could press a key next to the one under the thumb.
 
+## 0.3.5 — 2026-12-16
+
+Keyboard v47. Fixes the keyboard after Steam's December 16 client moved the Steam UI from webpack to
+Vite bundles, where the old module lookup found nothing and the keyboard stayed stock. VaporType now
+reads the keyboard layout, trackpad typing settings and keyboard class names from the loaded Vite chunks.
+
 ## 0.3.3 — 2026-12-02
 
 Keyboard v45, engine v12. Installs on its own once the keyboard is closed; learned words and settings are kept.

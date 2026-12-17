@@ -38,9 +38,15 @@ and changes Steam's own keyboard (the gamepad UI module with `TypeKeyInternal`, 
   and, on every pad or trigger click down or up, delivers a sample Steam has not handled yet through
   `OnLeftTrackpadAnalog` / `OnRightTrackpadAnalog` first (`flushPad`), placed the way the pointer places it: inside
   its `TouchpadPointerContainer`, scaled by `TrackPadTypingInputScale`. That setting comes from Steam's settings
-  object (`inputSettings`), found by its `get TrackpadTypingTriggerAsClick(` source because this client's webpack
-  runtime has no module cache (`req.c`); without it no sample is delivered. 0.3.3 fell back to a scale of 1, so on a
-  Deck set to 1.25 every click moved the pad up to 70 px toward the middle for a frame.
+  object (`inputSettings`), found by its `get TrackpadTypingTriggerAsClick(` source in webpack clients (whose
+  runtime has no module cache, `req.c`) and as the first exported object carrying
+  `TrackpadTypingTriggerAsClick` in Vite clients; without it no sample is delivered. 0.3.3 fell back to a scale of
+  1, so on a Deck set to 1.25 every click moved the pad up to 70 px toward the middle for a frame.
+- **Steam's Vite client.** The December 16 2026 client serves the Steam UI as Vite ES modules and has no
+  `webpackChunksteamui` registry. The patch then imports the loaded `chunk~*.js` modules (`steamChunkUrls`,
+  `viteModules`): the layout API is the pair of exported functions whose source calls `GetKeyboardLayoutSettings`
+  and return a layout or a list of layouts, and the keyboard class names are parsed from the keyboard chunk's
+  source (the chunk exporting `VirtualKeyboard`). The webpack path stays for older clients and the simulator.
 - **Zoomed windows.** Desktop Mode zooms the keyboard window's root 1.5x; `zoomOf()` measures whether rects
   include that zoom, so touches, the trail, the mode overlay, the tip and the panel line up with the screen.
 - **Pad reach** (Input tab: Own half 55, the default; Past middle 75; Whole 100; Right only). `padSpan(side)` is the
@@ -455,7 +461,9 @@ copies them to `.steamui/`, or set `STEAMUI`) are served as `https://steamloopba
 `library.js`'s webpack runtime is kept but its app entry is replaced, the app module graph is initialised,
 and Steam's `VirtualKeyboardContainer` renders with a real `VirtualKeyboardManager` and a mocked `SteamClient`
 that records `ControllerKeyboardSendText` and `ControllerKeyboardSetKeyState`. Pads, triggers and bumpers are
-driven with the same `vgp_onbuttondown/up` events Steam dispatches.
+driven with the same `vgp_onbuttondown/up` events Steam dispatches. `keyboard/sim/boot.js` and the `library.js`
+hook in `keyboard/sim/run.mjs` still expect that webpack runtime; they need updating before the simulator runs
+against the Vite client.
 
 `keyboard/sim/test-all.sh` runs every suite in parallel (one Chromium each, `swipe-test` twice, plus
 `keyboard/bench/gates.mjs`, and `test/plugin-sim.mjs` with `PLUGIN=1`, as `pnpm run test:sim` sets it), the two longest

@@ -1,5 +1,5 @@
 (() => {
-  const VERSION = 46;
+  const VERSION = 47;
   const prior = window.__oskTrackpadFix;
   if (prior?.version === VERSION && (!prior.stopped || prior.unsupported)) return prior.status();
   window.__oskTrackpadFix?.stop?.();
@@ -476,6 +476,163 @@
     ]);
     if (req) window.__oskReq = req;
     return req;
+  }
+
+  const VITE_CACHE = (window.__oskViteNs ??= new Map());
+  function viteLoad(url) {
+    let p = VITE_CACHE.get(url);
+    if (!p) {
+      p = import(url).then(
+        (ns) => ns,
+        () => null,
+      );
+      VITE_CACHE.set(url, p);
+    }
+    return p;
+  }
+
+  function steamChunkUrls() {
+    const urls = new Set();
+    try {
+      for (const e of performance.getEntriesByType("resource")) {
+        const u = e.name;
+        if (/^https:[/][/]steamloopback\.host[/]chunk~[^/?#]+\.js/.test(u)) urls.add(u);
+      }
+    } catch (e) {}
+    return [...urls];
+  }
+
+  async function viteModules() {
+    const mods = [];
+    await Promise.all(
+      steamChunkUrls().map(async (u) => {
+        const ns = await viteLoad(u);
+        if (ns) mods.push([u, ns]);
+      }),
+    );
+    return mods;
+  }
+
+  function viteLayoutFrom(ns) {
+    const api = {};
+    for (const k of Object.keys(ns)) {
+      let fn;
+      try {
+        fn = ns[k];
+      } catch (e) {
+        continue;
+      }
+      if (typeof fn !== "function") continue;
+      let src = "";
+      try {
+        src = Function.prototype.toString.call(fn);
+      } catch (e) {}
+      if (!src.includes("GetKeyboardLayoutSettings")) continue;
+      let out;
+      try {
+        out = fn();
+      } catch (e) {
+        continue;
+      }
+      if (typeof out?.rgLayout === "function") api.current = fn;
+      else if (Array.isArray(out) && out.length && out.every((l) => typeof l?.rgLayout === "function")) api.enabled = fn;
+    }
+    return api.current ? api : null;
+  }
+
+  function viteInputSettings(ns) {
+    for (const k of Object.keys(ns)) {
+      let v;
+      try {
+        v = ns[k];
+      } catch (e) {
+        continue;
+      }
+      if (!v || typeof v !== "object") continue;
+      try {
+        if ("TrackpadTypingTriggerAsClick" in v) return v;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function startViteScan() {
+    if (state.vitePending) return;
+    state.vitePending = viteModules()
+      .then((mods) => {
+        for (const [, ns] of mods) {
+          if (!state.layoutApi) {
+            const api = viteLayoutFrom(ns);
+            if (api) state.layoutApi = api;
+          }
+          if (!state.inputSettings) {
+            const s = viteInputSettings(ns);
+            if (s) state.inputSettings = s;
+          }
+        }
+      })
+      .catch((e) => note(e))
+      .finally(() => {
+        state.vitePending = null;
+      });
+  }
+
+  function parseViteClasses(src) {
+    const K = {};
+    for (const m of src.matchAll(/([\w$]+)=`([^`]{2,48})`/g)) if (!Object.prototype.hasOwnProperty.call(K, m[1])) K[m[1]] = m[2];
+    const val = (x) => (x && Object.prototype.hasOwnProperty.call(K, x) ? K[x] : x);
+    const grab = (re) => {
+      const m = src.match(re);
+      return m ? m[1] : null;
+    };
+    const cls = {};
+    const kb = grab(/ref:this\.SetKeyboardDiv[^}]*?className:A\(t,([\w$]+),a/);
+    if (kb) cls.Keyboard = val(kb);
+    const inner = grab(/innerClassName:([\w$]+),/);
+    if (inner) {
+      const e = inner.replace(/\$/g, "\\$");
+      const key = grab(new RegExp(`${e}=A\\(([\\w$]+),O,de,fe,pe`));
+      if (key) cls.KeyboardKey = val(key);
+    }
+    const foc = grab(/OnTrackpadHover\(e,t\)\{if\(e!=t\)\{if\(e\)\{e\.classList\.remove\(([\w$]+)\)/);
+    if (foc) cls.Focused = val(foc);
+    const touched = grab(/d\[e\]&&d\[e\]\[i\]>0\?([\w$]+):/);
+    if (touched) cls.Touched = val(touched);
+    const toggle = grab(/\[L\]&1\?([\w$]+):/);
+    if (toggle) cls.ToggleOn = val(toggle);
+    const cont = grab(/className:A\(([\w$]+),e\.className\)/);
+    if (cont) cls.TouchpadPointerContainer = val(cont);
+    const ptr = grab(/className:A\(([\w$]+),e\.pressed&&/);
+    if (ptr) cls.TouchpadPointer = val(ptr);
+    const lt = grab(/className:`([\w-]+)`,pressed:this\.state\.bLeftTrackpadDown,[^}]*?fnCallback:this\.OnLeftTrackpadAnalog/);
+    if (lt) cls.LeftTrackpad = lt;
+    const rt = grab(/className:`([\w-]+)`,pressed:this\.state\.bRightTrackpadDown,[^}]*?fnCallback:this\.OnRightTrackpadAnalog/);
+    if (rt) cls.RightTrackpad = rt;
+    return cls;
+  }
+
+  function startViteClassesScan() {
+    if (state.clsPending) return;
+    state.clsPending = viteModules()
+      .then(async (mods) => {
+        let url = null;
+        for (const [u, ns] of mods)
+          try {
+            if ("VirtualKeyboard" in ns) {
+              url = u;
+              break;
+            }
+          } catch (e) {}
+        if (!url) return;
+        const res = await fetch(url, { cache: "force-cache" });
+        if (!res.ok) return;
+        const cls = parseViteClasses(await res.text());
+        if (cls.Keyboard && cls.KeyboardKey) state.cls = cls;
+      })
+      .catch((e) => note(e))
+      .finally(() => {
+        state.clsPending = null;
+      });
   }
 
   const INPUT_REGISTERS = [
@@ -4816,7 +4973,10 @@
     if (state.cls) return state.cls;
     if (!scanDue("cls")) return null;
     const req = webpackRequire();
-    if (!req) return null;
+    if (!req) {
+      startViteClassesScan();
+      return state.cls ?? null;
+    }
     let kbd = null,
       glass = null;
     for (const id of Object.keys(req.m)) {
@@ -5629,8 +5789,13 @@ ${K} [data-key=" "]:has(> .osk-echo.space:not([hidden])) > .${C.KeyboardKey}{bac
       .filter((f) => typeof I?.[f] !== "function")
       .map((f) => `SteamClient.Input.${f}`);
     if (missing.length) return missing.join(", ");
-    if (!webpackRequire()) return "wait";
-    const api = findLayoutApi();
+    const req = webpackRequire();
+    let api;
+    if (req) api = findLayoutApi();
+    else {
+      if (scanDue("layout")) startViteScan();
+      api = state.layoutApi;
+    }
     if (!api) {
       if ((state.scans?.layout?.n ?? 0) >= 4) state.unsupportedSoft = "keyboard layout module not found";
       return "wait";
